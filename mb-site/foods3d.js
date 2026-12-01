@@ -118,6 +118,24 @@ function fitUnit(THREE, obj, r = 1) {
   return obj;
 }
 
+// Equirect canvas texture matching SphereGeometry UVs; fn(dir x,y,z) -> [r,g,b] 0..255 (sRGB).
+function sphereTex(THREE, W, H, fn) {
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d'), img = cx.createImageData(W, H), d = img.data;
+  for (let j = 0; j < H; j++) {
+    const v = (j / (H - 1)) * Math.PI, sv = Math.sin(v), cvv = Math.cos(v);
+    for (let i = 0; i < W; i++) {
+      const u = (i / W) * Math.PI * 2, c = fn(-Math.cos(u) * sv, cvv, Math.sin(u) * sv), k = (j * W + i) * 4;
+      d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+    }
+  }
+  cx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
+  return t;
+}
+
 const mats = {}; // shared materials per key (one shader program each)
 function mat(THREE, key, make) { return mats[key] || (mats[key] = make()); }
 const phys = (THREE, o) => new THREE.MeshPhysicalMaterial(o);
@@ -139,13 +157,15 @@ function tomatoR(x, y, z) {
 }
 const TOM_SQ = 0.8;
 function tomatoBody(THREE, w, h) {
-  const red = new THREE.Color('#b8140a'), deep = new THREE.Color('#8a0a06'), warm = new THREE.Color('#d2401a'), green = new THREE.Color('#7a7a1c');
+  const red = new THREE.Color('#b8140a'), deep = new THREE.Color('#8a0a06'), warm = new THREE.Color('#d2401a'), green = new THREE.Color('#7a7a1c'), streak = new THREE.Color('#e8742e');
   const g = new THREE.SphereGeometry(1, w, h);
   reshape(g, (x, y, z) => { const r = tomatoR(x, y, z); return [x * r, y * r * TOM_SQ, z * r]; });
   return paint(THREE, g, (x, y, z) => {
     const l = Math.hypot(x, y / TOM_SQ, z) || 1, ny = y / TOM_SQ / l;
     let c = mix(THREE, red, deep, fbm(x * 2.5, y * 2.5, z * 2.5) * 0.9 - 0.15);
     c = mix(THREE, c, warm, smooth(0.55, 0.95, ny) * 0.55);
+    const th = Math.atan2(z, x); // faint lighter streaks radiating from the calyx
+    c = mix(THREE, c, streak, smooth(0.55, 0.85, vnoise(th * 9, ny * 3, 0.5)) * smooth(0.45, 0.85, ny) * 0.45);
     return mix(THREE, c, green, smooth(0.93, 0.985, ny) * 0.5);
   });
 }
@@ -182,7 +202,7 @@ function stemGeo(THREE, seg) {
 }
 function makeTomato(THREE) {
   const grp = new THREE.Group();
-  const skin = mat(THREE, 'tom', () => phys(THREE, { vertexColors: true, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.1, specularIntensity: 0.45, envMapIntensity: 0.75 }));
+  const skin = mat(THREE, 'tom', () => phys(THREE, { vertexColors: true, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.2, specularIntensity: 0.4, envMapIntensity: 0.7 }));
   const leaf = mat(THREE, 'tomLeaf', () => phys(THREE, { color: '#2a5e17', roughness: 0.6, sheen: 0.35, sheenColor: new THREE.Color('#8fbf6a'), sheenRoughness: 0.7, side: THREE.DoubleSide }));
   grp.add(mesh(THREE, tomatoBody(THREE, 128, 96), skin));
   const r = rng(5);
@@ -194,7 +214,7 @@ function lowTomato(THREE) {
   const parts = [[tomatoBody(THREE, 28, 18)]];
   for (let k = 0; k < 5; k++) parts.push([sepalGeo(THREE, (k / 5) * Math.PI * 2, 0.75, 0.15, 0.05, 5), new THREE.Color('#2f6a1a')]);
   parts.push([stemGeo(THREE, 6), new THREE.Color('#3d7322')]);
-  return { geometry: merge(THREE, parts), material: mat(THREE, 'tomLow', () => phys(THREE, { vertexColors: true, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide })) };
+  return { geometry: merge(THREE, parts), material: mat(THREE, 'tomLow', () => phys(THREE, { vertexColors: true, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.2, side: THREE.DoubleSide })) };
 }
 
 // ---------- BROCOLI ----------
@@ -303,7 +323,7 @@ function avoSkin(THREE, seg, rows, bumps) {
 // Cut face: polar grid from the pit centre to the outline, flesh gradient by normalised radius.
 function avoFace(THREE, M, K) {
   const pos = [], col = [], idx = [];
-  const cols = [[0, '#f2e477'], [0.45, '#e8df62'], [0.7, '#c6d548'], [0.87, '#8fba33'], [0.95, '#4f8220'], [1, '#22380c']].map(([t, s]) => [t, new THREE.Color(s)]);
+  const cols = [[0, '#eedc52'], [0.45, '#e2d94a'], [0.7, '#bdd03c'], [0.87, '#8fba33'], [0.95, '#5a8a24'], [0.975, '#3d6a18'], [0.985, '#1c2c08'], [1, '#141f06']].map(([t, s]) => [t, new THREE.Color(s)]);
   const grad = (t) => { for (let i = 1; i < cols.length; i++) if (t <= cols[i][0]) return mix(THREE, cols[i - 1][1], cols[i][1], (t - cols[i - 1][0]) / (cols[i][0] - cols[i - 1][0])); return cols[cols.length - 1][1]; };
   const bound = (a) => { // ray from pit centre at angle a hits outline: bisection on distance
     const dx = Math.cos(a), dy = Math.sin(a);
@@ -314,10 +334,12 @@ function avoFace(THREE, M, K) {
   for (let i = 0; i < M; i++) {
     const a = (i / M) * Math.PI * 2, L = bound(a) * 0.997;
     for (let k = 0; k <= K; k++) {
-      const s = k / K, d = L * s, x = Math.cos(a) * d, y = PIT.y + Math.sin(a) * d;
+      const s = 1 - Math.pow(1 - k / K, 1.6), d = L * s, // denser rings near the rind
+        x = Math.cos(a) * d, y = PIT.y + Math.sin(a) * d;
       const n = fbm(x * 9, y * 9, 1.3, 2);
       pos.push(x, y, 0.003 * n);
-      const c = grad(Math.pow(s, 1.1) + 0.04 * (n - 0.5));
+      const fib = vnoise(a * 40, s * 3, 2.7) - 0.5; // radial fibres
+      const c = grad(Math.pow(s, 1.1) + 0.04 * (n - 0.5) + 0.05 * fib * s);
       col.push(c.r, c.g, c.b);
     }
   }
@@ -334,26 +356,28 @@ function avoFace(THREE, M, K) {
 function pitGeo(THREE, w, h) {
   const g = new THREE.SphereGeometry(PIT.r, w, h);
   reshape(g, (x, y, z) => [x, y * 1.08 + PIT.y, z * 0.9 - 0.02]);
-  const a = new THREE.Color('#7b4421'), b = new THREE.Color('#4e2a12'), c = new THREE.Color('#a0653a');
-  return paint(THREE, g, (x, y, z) => {
-    const v = fbm(x * 8, y * 3, z * 8, 3);
-    return mix(THREE, mix(THREE, a, b, smooth(0.45, 0.7, v)), c, smooth(0.6, 0.8, fbm(x * 3 + 4, y * 6, z * 3)) * 0.6);
-  });
+  return g;
 }
+const pitColor = (x, y, z) => {
+  const tan = fbm(x * 2.5 + 4, y * 5, z * 2.5, 3), v1 = Math.abs(fbm(x * 3, y * 1.6, z * 3, 3) - 0.5), v2 = Math.abs(fbm(x * 7 + 9, y * 3, z * 7, 2) - 0.5);
+  const vein = 0.55 * Math.max(1 - smooth(0, 0.014, v1), 0.6 * (1 - smooth(0, 0.01, v2)));
+  const t = smooth(0.4, 0.75, tan);
+  return [lerp(lerp(112, 150, t), 58, vein), lerp(lerp(64, 98, t), 28, vein), lerp(lerp(30, 56, t), 12, vein)];
+};
 function makeAvocat(THREE) {
   const grp = new THREE.Group();
   const skinM = mat(THREE, 'avSkin', () => phys(THREE, { vertexColors: true, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.5, side: THREE.DoubleSide }));
-  const fleshM = mat(THREE, 'avFlesh', () => phys(THREE, { vertexColors: true, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color('#f4f1b0') }));
-  const pitM = mat(THREE, 'avPit', () => phys(THREE, { vertexColors: true, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.15 }));
+  const fleshM = mat(THREE, 'avFlesh', () => phys(THREE, { vertexColors: true, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.1, sheen: 0.15, sheenColor: new THREE.Color('#e8e070') }));
+  const pitM = mat(THREE, 'avPit', () => { const t = sphereTex(THREE, 256, 128, pitColor); return phys(THREE, { map: t, bumpMap: t, bumpScale: 0.6, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }); });
   grp.add(mesh(THREE, avoSkin(THREE, 96, 90, true), skinM));
-  grp.add(mesh(THREE, avoFace(THREE, 120, 30), fleshM));
+  grp.add(mesh(THREE, avoFace(THREE, 200, 36), fleshM));
   grp.add(mesh(THREE, pitGeo(THREE, 48, 36), pitM));
   grp.rotation.z = -0.12;
   return grp;
 }
 function lowAvocat(THREE) {
   return {
-    geometry: merge(THREE, [[avoSkin(THREE, 14, 14, false)], [avoFace(THREE, 22, 5)], [pitGeo(THREE, 12, 8)]]),
+    geometry: merge(THREE, [[avoSkin(THREE, 14, 14, false)], [avoFace(THREE, 22, 5)], [pitGeo(THREE, 12, 8), new THREE.Color('#6b3a1c')]]),
     material: mat(THREE, 'avLow', () => phys(THREE, { vertexColors: true, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, side: THREE.DoubleSide })),
   };
 }
@@ -406,24 +430,31 @@ function lowOeuf(THREE) {
 function blueR(x, y, z) {
   const phi = Math.acos(Math.max(-1, Math.min(1, y))), th = Math.atan2(z, x);
   const dip = 0.24 * Math.exp(-Math.pow(phi / 0.27, 2));
-  const lip = 0.09 * Math.exp(-Math.pow((phi - 0.3 - 0.06 * Math.max(0, Math.cos(5 * th))) / 0.075, 2)) * (0.2 + 0.8 * Math.pow(Math.max(0, Math.cos(5 * th)), 4));
+  const pt = Math.pow(Math.max(0, Math.cos(5 * th)), 6); // five sharp sepal points
+  const lip = 0.1 * Math.exp(-Math.pow((phi - 0.27 - 0.08 * pt) / 0.06, 2)) * (0.15 + 0.85 * pt);
   return 1 - dip + lip - 0.03 * Math.exp(-(1 + y) / 0.1) + 0.012 * (fbm(x * 2.5, y * 2.5, z * 2.5) - 0.5);
 }
-function blueGeo(THREE, w, h) {
+function blueGeo(THREE, w, h, tex) {
   const g = new THREE.SphereGeometry(1, w, h);
   reshape(g, (x, y, z) => { const r = blueR(x, y, z); return [x * r, y * r * 0.8, z * r]; });
-  const navy = new THREE.Color('#0c1030'), dusty = new THREE.Color('#2a3768'), crown = new THREE.Color('#2a1a2c'), brown = new THREE.Color('#4a3238');
+  const navy = new THREE.Color(tex ? '#ffffff' : '#141a40'), dusty = new THREE.Color('#2a3768'), crown = new THREE.Color(tex ? '#5a3a50' : '#2a1a2c'), brown = new THREE.Color(tex ? '#806070' : '#4a3238');
   return paint(THREE, g, (x, y, z) => {
     const l = Math.hypot(x, y / 0.8, z) || 1, phi = Math.acos(Math.max(-1, Math.min(1, y / 0.8 / l)));
-    let c = mix(THREE, navy, dusty, smooth(0.35, 0.75, fbm(x * 2 + 3, y * 2, z * 2, 3)) * 0.85);
+    let c = tex ? navy : mix(THREE, navy, dusty, smooth(0.35, 0.75, fbm(x * 2 + 3, y * 2, z * 2, 3)) * 0.85);
     c = mix(THREE, c, crown, smooth(0.38, 0.26, phi));
     return mix(THREE, c, brown, smooth(0.16, 0.05, phi) * 0.8);
   });
 }
+// Deep navy skin under a crisp, patchy matte bloom with fine dust specks.
+const blueColor = (x, y, z) => {
+  const rub = smooth(0.6, 0.72, fbm(x * 3.5 + 3, y * 3.5, z * 3.5, 3)), fine = vnoise(x * 90, y * 90, z * 90), mid = vnoise(x * 14, y * 14, z * 14);
+  const b = clamp01(0.78 - 0.7 * rub + 0.22 * (mid - 0.5) + (fine > 0.75 ? 0.1 : 0)); // b=1: full bloom, 0: rubbed glossy skin
+  return [lerp(16, 56, b), lerp(20, 66, b), lerp(48, 104, b)];
+};
 function makeMyrtille(THREE) {
-  const m = mat(THREE, 'blue', () => phys(THREE, { vertexColors: true, roughness: 0.55, sheen: 0.75, sheenColor: new THREE.Color('#5d6fa6'), sheenRoughness: 0.4, clearcoat: 0.1, clearcoatRoughness: 0.6 }));
+  const m = mat(THREE, 'blue', () => { const t = sphereTex(THREE, 384, 192, blueColor); return phys(THREE, { map: t, vertexColors: true, roughness: 0.66, sheen: 0.45, sheenColor: new THREE.Color('#6a7db4'), sheenRoughness: 0.5 }); });
   const grp = new THREE.Group();
-  grp.add(mesh(THREE, blueGeo(THREE, 96, 72), m));
+  grp.add(mesh(THREE, blueGeo(THREE, 128, 96, true), m));
   grp.rotation.x = 0.55;
   return grp;
 }
