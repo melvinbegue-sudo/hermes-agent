@@ -371,7 +371,7 @@ function eggTex(THREE) {
   const sx = sm.getContext('2d'), img = sx.createImageData(128, 64), d = img.data;
   for (let j = 0; j < 64; j++) for (let i = 0; i < 128; i++) { // soft mottling, upscaled
     const u = (i / 128) * Math.PI * 2, t = fbm(Math.cos(u) * 2.2, (j / 64) * 4.4, Math.sin(u) * 2.2, 4), k = (j * 128 + i) * 4;
-    d[k] = 196 + 34 * t; d[k + 1] = 140 + 34 * t; d[k + 2] = 96 + 30 * t; d[k + 3] = 255;
+    d[k] = 184 + 36 * t; d[k + 1] = 122 + 34 * t; d[k + 2] = 78 + 28 * t; d[k + 3] = 255;
   }
   sx.putImageData(img, 0, 0);
   const x = cv.getContext('2d');
@@ -397,7 +397,7 @@ function makeOeuf(THREE) {
 }
 function lowOeuf(THREE) {
   const g = eggGeo(THREE, 22, 16);
-  const a = new THREE.Color('#d9a477'), b = new THREE.Color('#c98f62');
+  const a = new THREE.Color('#cf9466'), b = new THREE.Color('#bd7f52');
   paint(THREE, g, (x, y, z) => mix(THREE, a, b, fbm(x * 3, y * 3, z * 3)));
   return { geometry: merge(THREE, [[g]]), material: mat(THREE, 'eggLow', () => phys(THREE, { vertexColors: true, roughness: 0.6, sheen: 0.3, sheenColor: new THREE.Color('#fff2e0') })) };
 }
@@ -412,7 +412,7 @@ function blueR(x, y, z) {
 function blueGeo(THREE, w, h) {
   const g = new THREE.SphereGeometry(1, w, h);
   reshape(g, (x, y, z) => { const r = blueR(x, y, z); return [x * r, y * r * 0.8, z * r]; });
-  const navy = new THREE.Color('#121735'), dusty = new THREE.Color('#34416e'), crown = new THREE.Color('#2a1a2c'), brown = new THREE.Color('#4a3238');
+  const navy = new THREE.Color('#0c1030'), dusty = new THREE.Color('#2a3768'), crown = new THREE.Color('#2a1a2c'), brown = new THREE.Color('#4a3238');
   return paint(THREE, g, (x, y, z) => {
     const l = Math.hypot(x, y / 0.8, z) || 1, phi = Math.acos(Math.max(-1, Math.min(1, y / 0.8 / l)));
     let c = mix(THREE, navy, dusty, smooth(0.35, 0.75, fbm(x * 2 + 3, y * 2, z * 2, 3)) * 0.85);
@@ -421,14 +421,14 @@ function blueGeo(THREE, w, h) {
   });
 }
 function makeMyrtille(THREE) {
-  const m = mat(THREE, 'blue', () => phys(THREE, { vertexColors: true, roughness: 0.62, sheen: 1, sheenColor: new THREE.Color('#7f91c4'), sheenRoughness: 0.35, clearcoat: 0.1, clearcoatRoughness: 0.6 }));
+  const m = mat(THREE, 'blue', () => phys(THREE, { vertexColors: true, roughness: 0.55, sheen: 0.75, sheenColor: new THREE.Color('#5d6fa6'), sheenRoughness: 0.4, clearcoat: 0.1, clearcoatRoughness: 0.6 }));
   const grp = new THREE.Group();
   grp.add(mesh(THREE, blueGeo(THREE, 96, 72), m));
   grp.rotation.x = 0.55;
   return grp;
 }
 function lowMyrtille(THREE) {
-  return { geometry: merge(THREE, [[blueGeo(THREE, 22, 16)]]), material: mat(THREE, 'blueLow', () => phys(THREE, { vertexColors: true, roughness: 0.5, sheen: 1, sheenColor: new THREE.Color('#9fb0dd'), sheenRoughness: 0.55 })) };
+  return { geometry: merge(THREE, [[blueGeo(THREE, 22, 16)]]), material: mat(THREE, 'blueLow', () => phys(THREE, { vertexColors: true, roughness: 0.5, sheen: 0.75, sheenColor: new THREE.Color('#5d6fa6'), sheenRoughness: 0.4 })) };
 }
 
 // ---------- FRAMBOISE ----------
@@ -475,7 +475,7 @@ function makeFramboise(THREE) {
 }
 function lowFramboise(THREE) {
   const parts = [[raspCore(THREE, 10, 8), new THREE.Color('#6a0818')]];
-  const c1 = new THREE.Color('#a80c28'), c2 = new THREE.Color('#d6223e');
+  const c1 = new THREE.Color('#7a0619'), c2 = new THREE.Color('#b0102c');
   for (const d of raspDrupelets(64, 7)) {
     const g = new THREE.IcosahedronGeometry(d.s * 1.45, 0);
     g.setAttribute('normal', g.attributes.position.clone());
@@ -483,7 +483,7 @@ function lowFramboise(THREE) {
     g.translate(...d.p);
     parts.push([g, mix(THREE, c1, c2, d.v, new THREE.Color())]);
   }
-  return { geometry: merge(THREE, parts), material: mat(THREE, 'raspLow', () => phys(THREE, { vertexColors: true, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.15, sheen: 0.5, sheenColor: new THREE.Color('#ff5a78') })) };
+  return { geometry: merge(THREE, parts), material: mat(THREE, 'raspLow', () => phys(THREE, { vertexColors: true, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.15, sheen: 0.3, sheenColor: new THREE.Color('#d0102c') })) };
 }
 
 // ---------- public API ----------
