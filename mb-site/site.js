@@ -149,22 +149,22 @@ function start() {
   }
   const food = (t, low) => proto(t, low).clone();
 
+  // Same rig as foods3d.studioLights (key/fill/rim/hemi), but one shared PMREM env per renderer
+  // and shadows only where a scene has a floor: studioLights per scene would build 7 envs + 2k shadow maps.
   function scene3(renderer, shadow) {
     const s = new THREE.Scene();
     s.environment = renderer.mbEnv;
-    s.add(new THREE.HemisphereLight(0xfff4e6, 0xcdb89c, .55));
-    const key = new THREE.DirectionalLight(0xfff0dc, 2.6);
-    key.position.set(-5, 9, 8);
+    const key = new THREE.DirectionalLight(0xfff1e0, 2.6);
+    key.position.set(-4, 7, 5);
     if (shadow) {
       key.castShadow = true;
       key.shadow.mapSize.set(1024, 1024);
-      key.shadow.bias = -.0004; key.shadow.normalBias = .03;
-      Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 50 });
+      key.shadow.bias = -.0004; key.shadow.normalBias = .02;
+      Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .5, far: 60 });
     }
-    s.add(key, key.target);
-    const rim = new THREE.DirectionalLight(0xffffff, 1.3);
-    rim.position.set(6, 4, -7);
-    s.add(rim);
+    const fill = new THREE.DirectionalLight(0xe6efff, .7); fill.position.set(6, 2, 4);
+    const rim = new THREE.DirectionalLight(0xffffff, 1.8); rim.position.set(2, 4, -7);
+    s.add(key, key.target, fill, rim, new THREE.HemisphereLight(0xfff8ee, 0xd9c7b0, .35));
     s.userData.key = key;
     return s;
   }
