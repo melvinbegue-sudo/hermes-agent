@@ -231,7 +231,6 @@ function start() {
   let frames = 0, lastNudge = performance.now();
   if (RM) for (const ev of ['scroll', 'resize']) addEventListener(ev, () => { lastNudge = performance.now(); }, { passive: true });
   window.__mbFrames = () => frames;
-  window.__mbDebug = { front, views };
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   function pointerOnPlane(cam, rect, plane) {
@@ -254,13 +253,14 @@ function start() {
       { t: 'brocoli', fx: .44, fy: .66, z: -3, d: .2, back: 1, rx: -.3, ry: 0, rz: .3 },
       { t: 'framboise', fx: -.22, fy: .74, z: -1, d: .08, back: 1, rx: .4, ry: .2, rz: 0 },
       { t: 'myrtille', fx: .2, fy: .8, z: -1.5, d: .07, back: 1, rx: 1, ry: 0, rz: 0 },
-      { t: 'tomate', fx: -.06, fy: .36, z: 2.2, d: .3, rx: .35, ry: 0, rz: .1 },
+      { t: 'tomate', fx: -.06, fy: .34, z: 2.2, d: .33, rx: .35, ry: 0, rz: .1 },
       { t: 'brocoli', fx: .64, fy: .02, z: 1, d: .42, rx: .25, ry: .6, rz: -.35 },
-      { t: 'oeuf', fx: -.7, fy: -.08, z: 1.6, d: .2, rx: 0, ry: 0, rz: -.6 },
-      { t: 'myrtille', fx: .16, fy: -.08, z: 3, d: .065, rx: .3, ry: 0, rz: 0 },
+      { t: 'oeuf', fx: -.62, fy: -.22, z: 1.6, d: .22, rx: 0, ry: 0, rz: -.6 },
+      { t: 'myrtille', fx: .14, fy: -.36, z: 3, d: .07, rx: .3, ry: 0, rz: 0 },
       { t: 'framboise', fx: .9, fy: .58, z: 2, d: .085, rx: -.4, ry: 0, rz: .5 },
       { t: 'myrtille', fx: -.36, fy: .12, z: 2.6, d: .055, rx: 1.2, ry: 0, rz: 0 },
       { t: 'framboise', fx: .3, fy: .44, z: 2.4, d: .07, rx: .2, ry: 1, rz: 0 },
+      { t: 'avocat', fx: -.12, fy: -.3, z: -.5, d: .17, back: 1, rx: -.9, ry: 2.4, rz: .4 },
     ];
     const M = [
       { t: 'avocat', fx: .5, fy: .62, z: -2.5, d: .5, back: 1, rx: .5, ry: .9, rz: -.5 },

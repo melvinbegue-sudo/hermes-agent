@@ -78,7 +78,7 @@ h1,h2,h3,p{margin:0}
 .hero{position:relative;min-height:max(640px,100svh);display:flex;flex-direction:column;overflow:hidden;
   background:radial-gradient(70% 60% at 60% 56%,var(--glow) 0,color-mix(in srgb,var(--glow) 55%,transparent) 35%,color-mix(in srgb,var(--glow) 18%,transparent) 60%,transparent 85%),var(--ground)}
 .hero-back{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-.wordmark{position:relative;z-index:1;margin-top:clamp(92px,13vh,140px);padding:0 var(--gut-r) 0 var(--gut);font-size:9.5vw;white-space:nowrap;text-align:center}
+.wordmark{position:relative;z-index:1;margin-top:clamp(92px,13vh,140px);padding:0 var(--gut-r) 0 var(--gut);font-size:min(9.1vw,15rem);white-space:nowrap;text-align:center}
 .wordmark span{display:inline-block}
 .motion .wordmark span{animation:rise 1.1s var(--ease-out) both}
 .motion .wordmark span+span{animation-delay:.08s}
@@ -88,7 +88,7 @@ h1,h2,h3,p{margin:0}
 .by{margin-top:12px;color:var(--mute);font-size:.95rem}
 .ctas{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 @media (max-width:700px){
-  .wordmark{white-space:normal;font-size:11.3vw;line-height:.86;text-align:left;margin-top:96px}
+  .wordmark{white-space:normal;font-size:clamp(2rem,11.2vw,5.2rem);line-height:.86;text-align:left;margin-top:96px}
   .wordmark span:first-child{font-size:3.85em;line-height:.8;display:block}
   .hero-foot{flex-direction:column;align-items:stretch}
   .ctas .btn{flex:1}
@@ -106,7 +106,7 @@ h1,h2,h3,p{margin:0}
 .cf.avocat{border-radius:50% 50% 50% 50%/58% 58% 42% 42%;height:calc(var(--s)*1.3);background:radial-gradient(circle at 50% 64%,var(--avo-pit) 0 19%,var(--avo-in) 20%,var(--avo-mid) 52%,var(--avo-skin) 55%)}
 .cf.brocoli{background:radial-gradient(circle at 30% 30%,var(--leaf-hi) 0 10%,var(--leaf) 40%,var(--leaf-lo))}
 
-/* Story (pinned, scroll-scrubbed with .motion) */
+/* Story: pinned + scroll-scrubbed only with motion AND WebGL (site.js sets --p); otherwise a plain section. */
 .story{position:relative;background:var(--ground)}
 .pin{position:relative;min-height:100svh;display:grid;place-items:center;text-align:center;padding:96px var(--gut-r) 64px var(--gut);gap:24px;overflow:hidden}
 .st-a{font-size:clamp(3rem,10vw,10rem)}
@@ -116,13 +116,12 @@ h1,h2,h3,p{margin:0}
 .story .cf-layer{position:relative;inset:auto;height:220px;width:min(420px,90%)}
 .webgl:not(.motion) .story .cf-layer{display:block;width:100%;height:min(56vh,480px)}
 .webgl .story .cf-layer i{display:none}
-.motion .story{height:360vh}
-.motion .pin{position:sticky;top:0;height:100svh;display:block;padding:0}
-.motion .st-a,.motion .st-b,.motion .st-c{position:absolute;left:var(--gut);right:var(--gut-r);margin:auto}
-.motion .st-a{top:13vh;opacity:calc(1 - clamp(0,(var(--p,0) - .52)*9,1));transform:translateY(calc(clamp(0,(var(--p,0) - .52)*9,1)*-40px))}
-.motion .st-b{top:50%;translate:0 -50%;opacity:calc(1 - clamp(0,(var(--p,0) - .55)*9,1))}
-.motion .st-c{bottom:9vh;opacity:clamp(0,(var(--p,0) - .78)*7,1);transform:translateY(calc((1 - clamp(0,(var(--p,0) - .78)*7,1))*30px))}
-.motion .story .cf-layer{position:absolute;inset:auto;left:50%;top:50%;translate:-50% -50%}
+.motion.webgl .story{height:360vh}
+.motion.webgl .pin{position:sticky;top:0;height:100svh;display:block;padding:0}
+.motion.webgl .st-a,.motion.webgl .st-b,.motion.webgl .st-c{position:absolute;left:var(--gut);right:var(--gut-r);margin:auto}
+.motion.webgl .st-a{top:13vh;opacity:calc(1 - clamp(0,(var(--p,0) - .52)*9,1));transform:translateY(calc(clamp(0,(var(--p,0) - .52)*9,1)*-40px))}
+.motion.webgl .st-b{top:50%;translate:0 -50%;opacity:calc(1 - clamp(0,(var(--p,0) - .55)*9,1))}
+.motion.webgl .st-c{bottom:9vh;opacity:clamp(0,(var(--p,0) - .78)*7,1);transform:translateY(calc((1 - clamp(0,(var(--p,0) - .78)*7,1))*30px))}
 
 /* Objectives */
 .obj{position:relative;padding:clamp(72px,12vh,140px) 0 0}
@@ -203,12 +202,13 @@ h1,h2,h3,p{margin:0}
 
 /* Pile */
 .pile{position:relative;height:max(620px,100svh);background:var(--ground-2);overflow:hidden;touch-action:pan-y;cursor:grab}
-.pile-head{position:relative;padding-top:clamp(64px,11vh,120px)}
-.pile h2{font-size:clamp(3rem,9vw,9rem);max-width:9ch}
-.pile p{margin-top:18px}
-.pile .cf-layer{top:auto;height:38%;background:
-  radial-gradient(circle at 30% 30%,var(--blu-hi),var(--blu) 45%,transparent 48%) 0 0/46px 40px,
-  radial-gradient(circle at 30% 30%,var(--ras-hi),var(--ras) 45%,transparent 48%) 21px 19px/52px 44px}
+.pile-head{position:relative;padding-top:clamp(64px,11vh,120px);display:grid;grid-template-columns:auto minmax(0,22rem);justify-content:space-between;align-items:start;gap:16px 48px}
+.pile h2{font-size:clamp(3rem,6.6vw,7rem)}
+.pile-head>div{padding-top:.6rem}
+@media (max-width:900px){.pile-head{grid-template-columns:1fr}.pile h2{font-size:clamp(2.6rem,12vw,5rem)}.pile-head>div{padding-top:0}}
+.pile .cf-layer{top:auto;height:34%;-webkit-mask-image:linear-gradient(to top,black 55%,transparent);mask-image:linear-gradient(to top,black 55%,transparent);background:
+  radial-gradient(circle 15px at 18px 20px,var(--blu-hi),var(--blu) 60%,var(--blu-lo) 95%,transparent) 0 0/46px 40px,
+  radial-gradient(circle 17px at 24px 22px,var(--ras-hi),var(--ras) 60%,var(--ras-lo) 95%,transparent) 0 0/62px 50px}
 .hint{display:inline-flex;align-items:center;gap:8px;margin-top:22px;font:600 .85rem/1 var(--sans);color:var(--mute)}
 .hint i{width:8px;height:8px;border-radius:50%;background:var(--kcal)}
 .motion .hint i{animation:pulse 1.6s ease-in-out infinite}
@@ -390,9 +390,11 @@ h1,h2,h3,p{margin:0}
 <section class="pile" id="fruits" aria-label="Remuez les fruits rouges">
   <div class="cf-layer" aria-hidden="true"></div>
   <div class="wrap pile-head above">
-    <h2 class="disp">Remuez les fruits rouges</h2>
-    <p class="lead">Les petites choses comptent aussi. Le journal les note en 30 secondes.</p>
-    <span class="hint"><i></i>Passez la souris, ou le doigt</span>
+    <h2 class="disp">Remuez les<br>fruits rouges</h2>
+    <div>
+      <p class="lead">Les petites choses comptent aussi. Le journal les note en 30 secondes.</p>
+      <span class="hint"><i></i>Passez la souris, ou le doigt</span>
+    </div>
   </div>
 </section>
 
