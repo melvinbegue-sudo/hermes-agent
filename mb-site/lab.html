@@ -50,7 +50,8 @@ for (const row of rows) {
 if (only) { cam.position.set(0, 1.1, 5.2); cam.lookAt(0, 0, 0); } else { cam.position.set(0, 1.2, 17); cam.lookAt(0, 0, 0); }
 let tris = 0; low.forEach((l) => (tris = Math.max(tris, (l.geometry.index ? l.geometry.index.count : l.geometry.attributes.position.count) / 3)));
 document.getElementById('info').textContent = `high ${tHigh.toFixed(0)} ms · low ${tLow.toFixed(0)} ms · max low tris ${tris}`;
-window.__stats = { per, tHigh, tLow, lowTris: low.map((l) => l.geometry.index.count / 3) };
+const count = (o) => { let t = 0, d = 0; o.traverse((m) => { if (!m.isMesh) return; d++; t += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); }); return [t, d]; };
+window.__stats = { tris: Object.fromEntries(types.map((t, i) => [t, count(high[i])])), per, tHigh, tLow, lowTris: low.map((l) => l.geometry.index.count / 3) };
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
 let last = performance.now(), frames = 0;
 renderer.setAnimationLoop((now) => {

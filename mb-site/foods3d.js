@@ -201,13 +201,13 @@ function stemGeo(THREE, seg) {
   return g;
 }
 function makeTomato(THREE) {
-  const grp = new THREE.Group();
+  const grp = new THREE.Group(), leafC = new THREE.Color(1, 1, 1);
   const skin = mat(THREE, 'tom', () => phys(THREE, { vertexColors: true, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.2, specularIntensity: 0.4, envMapIntensity: 0.7 }));
   const leaf = mat(THREE, 'tomLeaf', () => phys(THREE, { color: '#2a5e17', roughness: 0.6, sheen: 0.35, sheenColor: new THREE.Color('#8fbf6a'), sheenRoughness: 0.7, side: THREE.DoubleSide }));
-  grp.add(mesh(THREE, tomatoBody(THREE, 128, 96), skin));
-  const r = rng(5);
-  for (let k = 0; k < 6; k++) grp.add(mesh(THREE, sepalGeo(THREE, (k / 6) * Math.PI * 2 + r() * 0.3, 0.78 + r() * 0.22, 0.16, 0.04 + r() * 0.08, 20), leaf));
-  grp.add(mesh(THREE, stemGeo(THREE, 20), leaf));
+  grp.add(mesh(THREE, tomatoBody(THREE, 112, 84), skin));
+  const r = rng(5), parts = [[stemGeo(THREE, 20), leafC]];
+  for (let k = 0; k < 6; k++) parts.push([sepalGeo(THREE, (k / 6) * Math.PI * 2 + r() * 0.3, 0.78 + r() * 0.22, 0.16, 0.04 + r() * 0.08, 20), leafC]);
+  grp.add(mesh(THREE, merge(THREE, parts), leaf));
   return grp;
 }
 function lowTomato(THREE) {
@@ -239,31 +239,30 @@ function makeBrocoli(THREE) {
   const grp = new THREE.Group();
   const stalkM = mat(THREE, 'brStalk', () => phys(THREE, { vertexColors: true, roughness: 0.45, sheen: 0.3, sheenColor: new THREE.Color('#e8f5c0'), clearcoat: 0.25, clearcoatRoughness: 0.4 }));
   const headM = mat(THREE, 'brHead', () => new THREE.MeshStandardMaterial({ color: '#1e3c13', roughness: 0.85 }));
-  const budM = mat(THREE, 'brBud', () => phys(THREE, { roughness: 0.62, sheen: 0.5, sheenColor: new THREE.Color('#9fc48a'), sheenRoughness: 0.7 }));
+  const budM = mat(THREE, 'brBud', () => phys(THREE, { roughness: 0.7, sheen: 0.35, sheenColor: new THREE.Color('#9fc48a'), sheenRoughness: 0.7 }));
   const pale = new THREE.Color('#8fb04e'), paler = new THREE.Color('#c9d88c'), dk = new THREE.Color('#4f7a26');
-  const stalk = stalkGeo(THREE, 40, 24);
+  const stalk = stalkGeo(THREE, 32, 20);
   paint(THREE, stalk, (x, y, z) => {
     const th = Math.atan2(z, x);
     let c = mix(THREE, pale, dk, 0.35 * vnoise(th * 6, y * 1.5, 0) + smooth(-0.4, -0.1, y) * 0.3);
     return y < -1.01 ? paler.clone() : c;
   });
-  grp.add(mesh(THREE, stalk, stalkM));
+  const stalkParts = [[stalk]], headParts = [];
   const heads = brocoliLayout();
   // branches: tubes from the stalk top to each head
   for (const h of heads.slice(1)) {
     const a = new THREE.Vector3(h[0] * 0.15, -0.22, h[2] * 0.15), b = new THREE.Vector3(h[0] * 0.75, h[1] - 0.25, h[2] * 0.75), e = new THREE.Vector3(h[0], h[1] - h[3] * 0.4, h[2]);
-    const tg = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, b, e), 10, 0.035 + h[3] * 0.12, 10);
-    paint(THREE, tg, () => pale);
-    grp.add(mesh(THREE, tg, stalkM));
+    const tg = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, b, e), 8, 0.035 + h[3] * 0.12, 8);
+    stalkParts.push([tg, pale]);
   }
   const greens = ['#1d3d15', '#24481a', '#2a521d', '#2e5a1f', '#34612a', '#2a4a30', '#3d6b26', '#1f4220'].map((s) => new THREE.Color(s));
   const r = rng(11), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   // one shared bumpy head geometry, placed per head with a random spin (hides the repetition)
-  const unit = reshape(new THREE.SphereGeometry(1, 40, 30), (x, y, z) => { const q = headR(x, y, z, 0); return [x * q, y * q * 0.82, z * q]; });
+  const unit = reshape(new THREE.SphereGeometry(1, 18, 12), (x, y, z) => { const q = headR(x, y, z, 0); return [x * q, y * q * 0.82, z * q]; });
   const H = new THREE.Matrix4(), hq = new THREE.Quaternion(), e = new THREE.Euler();
   let total = 0;
-  const counts = heads.map((h) => (total += Math.round(5200 * h[3] * h[3]), Math.round(5200 * h[3] * h[3])));
-  const bg = new THREE.IcosahedronGeometry(1, 1);
+  const counts = heads.map((h) => (total += Math.round(2400 * h[3] * h[3]), Math.round(2400 * h[3] * h[3])));
+  const bg = new THREE.IcosahedronGeometry(1, 0); // 20 tris per bud: ~2.6k buds stay under ~60k tris
   bg.setAttribute('normal', bg.attributes.position.clone()); // round shading on tiny buds
   const im = new THREE.InstancedMesh(bg, budM, total);
   const col = new THREE.Color();
@@ -271,23 +270,21 @@ function makeBrocoli(THREE) {
   heads.forEach((h, hi) => {
     hq.setFromEuler(e.set((r() - 0.5) * 0.3, r() * 6.3, (r() - 0.5) * 0.3));
     H.compose(p.set(h[0], h[1], h[2]), hq, s.set(h[3], h[3], h[3]));
-    const hm = mesh(THREE, unit, headM);
-    H.decompose(hm.position, hm.quaternion, hm.scale);
-    grp.add(hm);
+    headParts.push([unit.clone().applyMatrix4(H), pale]);
     const n = counts[hi];
     for (let i = 0; i < n; i++) {
       const y = 1 - (i / n) * 1.25; // upper part of the head only
       const rr = Math.sqrt(Math.max(0, 1 - y * y)), th = i * 2.39996 + r() * 0.3;
       const x = Math.cos(th) * rr, z = Math.sin(th) * rr, R = headR(x, y, z, 0);
       q.setFromUnitVectors(up, v.set(x, y * 0.82, z).normalize());
-      const sc = 0.07 + r() * 0.045;
+      const sc = 0.095 + r() * 0.055;
       m.compose(p.set(x * R, y * R * 0.82, z * R), q, s.set(sc, sc * 0.8, sc)).premultiply(H);
       im.setMatrixAt(j, m);
-      im.setColorAt(j++, col.copy(greens[Math.floor(r() * greens.length)]).multiplyScalar(0.85 + r() * 0.3));
+      im.setColorAt(j++, col.copy(greens[Math.floor(r() * greens.length)]).multiplyScalar(0.78 + r() * 0.22));
     }
   });
   im.castShadow = im.receiveShadow = true;
-  grp.add(im);
+  grp.add(mesh(THREE, merge(THREE, stalkParts), stalkM), mesh(THREE, merge(THREE, headParts), headM), im);
   return grp;
 }
 function lowBrocoli(THREE) {
@@ -368,10 +365,10 @@ function makeAvocat(THREE) {
   const grp = new THREE.Group();
   const skinM = mat(THREE, 'avSkin', () => phys(THREE, { vertexColors: true, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.5, side: THREE.DoubleSide }));
   const fleshM = mat(THREE, 'avFlesh', () => phys(THREE, { vertexColors: true, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.1, sheen: 0.15, sheenColor: new THREE.Color('#e8e070') }));
-  const pitM = mat(THREE, 'avPit', () => { const t = sphereTex(THREE, 256, 128, pitColor); return phys(THREE, { map: t, bumpMap: t, bumpScale: 0.6, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }); });
-  grp.add(mesh(THREE, avoSkin(THREE, 96, 90, true), skinM));
-  grp.add(mesh(THREE, avoFace(THREE, 200, 36), fleshM));
-  grp.add(mesh(THREE, pitGeo(THREE, 48, 36), pitM));
+  const pitM = mat(THREE, 'avPit', () => { const t = sphereTex(THREE, 192, 96, pitColor); return phys(THREE, { map: t, bumpMap: t, bumpScale: 0.6, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }); });
+  grp.add(mesh(THREE, avoSkin(THREE, 88, 76, true), skinM));
+  grp.add(mesh(THREE, avoFace(THREE, 160, 30), fleshM));
+  grp.add(mesh(THREE, pitGeo(THREE, 40, 30), pitM));
   grp.rotation.z = -0.12;
   return grp;
 }
@@ -452,9 +449,9 @@ const blueColor = (x, y, z) => {
   return [lerp(16, 56, b), lerp(20, 66, b), lerp(48, 104, b)];
 };
 function makeMyrtille(THREE) {
-  const m = mat(THREE, 'blue', () => { const t = sphereTex(THREE, 384, 192, blueColor); return phys(THREE, { map: t, vertexColors: true, roughness: 0.66, sheen: 0.45, sheenColor: new THREE.Color('#6a7db4'), sheenRoughness: 0.5 }); });
+  const m = mat(THREE, 'blue', () => { const t = sphereTex(THREE, 320, 160, blueColor); return phys(THREE, { map: t, vertexColors: true, roughness: 0.66, sheen: 0.45, sheenColor: new THREE.Color('#6a7db4'), sheenRoughness: 0.5 }); });
   const grp = new THREE.Group();
-  grp.add(mesh(THREE, blueGeo(THREE, 128, 96, true), m));
+  grp.add(mesh(THREE, blueGeo(THREE, 88, 64, true), m));
   grp.rotation.x = 0.55;
   return grp;
 }
@@ -486,11 +483,10 @@ function makeFramboise(THREE) {
   const grp = new THREE.Group();
   const dm = mat(THREE, 'rasp', () => phys(THREE, { roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.22, sheen: 0.3, sheenColor: new THREE.Color('#d0102c'), sheenRoughness: 0.4 }));
   const cm = mat(THREE, 'raspCore', () => new THREE.MeshStandardMaterial({ color: '#5e0614', roughness: 0.6 }));
-  const hm = mat(THREE, 'raspHair', () => new THREE.MeshStandardMaterial({ color: '#e8c9b0', roughness: 0.7 }));
-  grp.add(mesh(THREE, raspCore(THREE, 32, 24), cm));
+  grp.add(mesh(THREE, raspCore(THREE, 16, 12), cm));
   const ds = raspDrupelets(96, 7);
-  const dg = new THREE.SphereGeometry(1, 16, 12);
-  const im = new THREE.InstancedMesh(dg, dm, ds.length), hairs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0015, 0.003, 1, 3).translate(0, 0.5, 0), hm, ds.length);
+  const dg = new THREE.SphereGeometry(1, 10, 7);
+  const im = new THREE.InstancedMesh(dg, dm, ds.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), r = rng(9);
   const c1 = new THREE.Color('#6e0418'), c2 = new THREE.Color('#a80c28'), c3 = new THREE.Color('#c41a3a');
   ds.forEach((d, i) => {
@@ -498,10 +494,9 @@ function makeFramboise(THREE) {
     m.compose(new THREE.Vector3(...d.p), q, new THREE.Vector3(d.s * 1.08, d.s * 0.78, d.s * 1.08));
     im.setMatrixAt(i, m);
     im.setColorAt(i, mix(THREE, mix(THREE, c1, c2, d.v), c3, r() * 0.25));
-    const tip = new THREE.Vector3(...d.p).addScaledVector(v, d.s * 0.85), hq = new THREE.Quaternion().setFromUnitVectors(up, v.clone().add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.8)).normalize());
-    hairs.setMatrixAt(i, m.compose(tip, hq, new THREE.Vector3(1, r() < 0.5 ? 0 : 0.035 + r() * 0.04, 1)));
   });
-  for (const o of [im, hairs]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
+  im.castShadow = im.receiveShadow = true;
+  grp.add(im);
   return grp;
 }
 function lowFramboise(THREE) {
