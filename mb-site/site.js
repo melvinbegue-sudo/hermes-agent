@@ -191,6 +191,7 @@ function start() {
   }, { rootMargin: '15% 15%' });
   function addView(v) { v.visible = false; v.age = 0; v.el.__view = v; views.push(v); io.observe(v.el); }
 
+  const FIXED_DT = +new URLSearchParams(location.search).get('dt') || 0; // test hook: deterministic time step
   let running = false, last = 0, T = 0, W = 0, H = 0;
   function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   addEventListener('scroll', kick, { passive: true });
@@ -199,7 +200,7 @@ function start() {
 
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (!RM) T += dt;
+    if (!RM) T += FIXED_DT || dt;
     if (glCanvas.clientWidth !== W || glCanvas.clientHeight !== H) {
       W = glCanvas.clientWidth; H = glCanvas.clientHeight; front.setSize(W, H, false);
     }
@@ -361,32 +362,33 @@ function start() {
     const c = n / 2;
     g.fillStyle = '#b8200f'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
     let gr = g.createRadialGradient(c, c, 0, c, c, c * .95);
-    gr.addColorStop(0, '#f59a78'); gr.addColorStop(.45, '#ee5a37'); gr.addColorStop(1, '#df3a1f');
+    gr.addColorStop(0, '#f26a3c'); gr.addColorStop(.45, '#e0301a'); gr.addColorStop(1, '#c41a0c');
     g.fillStyle = gr; g.beginPath(); g.arc(c, c, c * .94, 0, 7); g.fill();
     for (let k = 0; k < 3; k++) {
       const a = -Math.PI / 2 + k * Math.PI * 2 / 3;
       g.save(); g.translate(c + Math.cos(a) * c * .47, c + Math.sin(a) * c * .47); g.rotate(a);
       gr = g.createRadialGradient(0, 0, 2, 0, 0, c * .32);
-      gr.addColorStop(0, '#ffd2a6'); gr.addColorStop(.7, '#f8a073'); gr.addColorStop(1, '#f07a52');
+      gr.addColorStop(0, '#f9b070'); gr.addColorStop(.7, '#f07440'); gr.addColorStop(1, '#e2522a');
       g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, c * .3, c * .24, 0, 0, 7); g.fill();
-      g.fillStyle = '#f3d27e';
+      g.fillStyle = '#e8c45a';
       for (let s = 0; s < 9; s++) { const b = s / 9 * 7; g.beginPath(); g.ellipse(Math.cos(b) * c * .17, Math.sin(b) * c * .13, 5, 3, b, 0, 7); g.fill(); }
       g.restore();
     }
     gr = g.createRadialGradient(c, c, 0, c, c, c * .22);
-    gr.addColorStop(0, '#fbbf9b'); gr.addColorStop(1, '#f0805c');
+    gr.addColorStop(0, '#f59a6a'); gr.addColorStop(1, '#e0502e');
     g.fillStyle = gr; g.beginPath(); g.arc(c, c, c * .2, 0, 7); g.fill();
   });
   const eggTex = canvasTex((g, n) => {
     const c = n / 2;
     g.fillStyle = '#fbfaf4'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
     const gr = g.createRadialGradient(c * .92, c * .9, 4, c, c * 1.02, c * .5);
-    gr.addColorStop(0, '#ffcf4a'); gr.addColorStop(.75, '#f8a51c'); gr.addColorStop(1, '#ee9410');
+    gr.addColorStop(0, '#ffb81a'); gr.addColorStop(.75, '#f08a00'); gr.addColorStop(1, '#e07800');
     g.fillStyle = gr; g.beginPath(); g.arc(c, c * 1.04, c * .5, 0, 7); g.fill();
   });
 
   function storyScene() {
-    const el = $('.pin');
+    // Reduced motion: no pin, the plate renders in a reserved slot between the lines.
+    const el = RM ? $('.story .cf-layer') : $('.pin');
     const sc = scene3(front, true);
     const cam = new THREE.PerspectiveCamera(30, 1, .1, 200);
     const tan = Math.tan(THREE.MathUtils.degToRad(15));
@@ -405,12 +407,12 @@ function start() {
     const [eL, eR] = halves('oeuf', eggTex);
     sc.add(tL, tR, eL, eR);
     const up = (side, yaw = 0) => new THREE.Euler(0, yaw, -side * Math.PI / 2); // cut face to +y
-    const Y = .12;
+    const Y = .12, DZ = .4;
     const R = (a, b) => a + Math.random() * (b - a);
     // plate targets: [object, x, z, scale, final euler]
     const parts = [
-      { o: tL, x: -1.25, z: .55, s: .95, e: up(-1, .2), half: 1 },
-      { o: tR, x: -.25, z: 1.35, s: .95, e: up(1, .8), half: 1 },
+      { o: tL, x: -1.5, z: .2, s: .78, e: up(-1, .2), half: 1, late: -.04 },
+      { o: tR, x: -.55, z: 1.3, s: .78, e: up(1, .8), half: 1, late: -.03 },
       { o: eL, x: 1.35, z: .25, s: .78, e: up(-1, .3), half: 1, late: .05 },
       { o: eR, x: 1.05, z: 1.3, s: .78, e: up(1, -.5), half: 1, late: .06 },
       { o: food('avocat'), x: -1.15, z: -1.05, s: 1.05, e: new THREE.Euler(-.2, .6, 0), late: .02 },
@@ -424,7 +426,7 @@ function start() {
     parts.forEach((p, i) => {
       if (!p.half) sc.add(p.o);
       const a = (i / parts.length) * Math.PI * 2 + 1;
-      p.from = new THREE.Vector3(Math.cos(a) * 14, R(3, 7), Math.sin(a) * 9);
+      p.from = new THREE.Vector3(Math.cos(a) * 7, R(11, 15), Math.sin(a) * 4 - 2);
       p.spin = new THREE.Euler(R(-4, 4), R(-4, 4), R(-4, 4));
       p.q1 = new THREE.Quaternion().setFromEuler(p.e);
       p.late ||= 0;
@@ -444,11 +446,11 @@ function start() {
         const aspect = cam.aspect;
         // cameras: frontal close-up -> plate from 3/4 above; pulled back on narrow screens
         const fd = Math.max(16, 3.6 / (tan * aspect));
-        const pd = Math.max(13.5, 4.3 / (tan * aspect));
+        const pd = Math.max(16.5, 4.6 / (tan * aspect));
         const c = smooth(clamp((p - .55) / .3));
         const cpos = v3.set(0, lerp(focus.y, pd * .76, c), lerp(fd, pd * .64, c));
         cam.position.copy(cpos);
-        cam.lookAt(0, lerp(focus.y, -.35, c), lerp(0, .25, c));
+        cam.lookAt(0, lerp(focus.y, -.3, c), lerp(0, .9, c));
         // tomato size: big enough to hide the line behind it
         const halfH = fd * tan;
         const big = Math.min(halfH * .62, halfH * aspect * .5);
@@ -465,21 +467,21 @@ function start() {
             if (isT) {
               const ent = new THREE.Vector3(halfH * aspect * 1.4, halfH * 1.3, -6);
               const base = v3.copy(ent).lerp(focus, fly).clone();
-              base.x += side * split * halfH * aspect * .62;
+              base.x += side * split * halfH * Math.max(aspect * .78, .5);
               base.y += 0;
               tmpE.set(.25 + (1 - fly) * 3 + p * .6, side * split * .62 + (1 - fly) * 2 - .5 * (1 - split) + T * .05 * (1 - split), .1);
               qa.setFromEuler(tmpE);
-              pos = base; s = big; q = qa;
+              pos = base; s = big * (1 - split * .42); q = qa;
             } else {
               pos = part.from.clone(); s = part.s; q = qa.setFromEuler(part.spin);
             }
-            const tgt = new THREE.Vector3(part.x, Y + o.userData.xMax * part.s * .98, part.z);
+            const tgt = new THREE.Vector3(part.x, Y + o.userData.xMax * part.s * .98, part.z + DZ);
             o.position.copy(pos.lerp(tgt, k)); o.position.y += Math.sin(k * Math.PI) * 2.5 * (isT ? 0 : 1);
             o.scale.setScalar(Math.max(.001, lerp(s, part.s, k)));
             o.quaternion.copy(qb.copy(q).slerp(part.q1, k));
             if (!isT) o.visible = k > 0.001;
           } else {
-            const tgt = new THREE.Vector3(part.x, Y + part.s * .8, part.z);
+            const tgt = new THREE.Vector3(part.x, Y + part.s * .8, part.z + DZ);
             o.position.copy(part.from).lerp(tgt, k); o.position.y += Math.sin(k * Math.PI) * 3;
             o.scale.setScalar(Math.max(.001, part.s * k));
             o.quaternion.copy(qa.setFromEuler(part.spin).slerp(part.q1, k));
@@ -504,7 +506,7 @@ function start() {
       const sh = blob(); sh.rotation.x = -Math.PI / 2;
       const sats = Array.from({ length: 6 }, (_, i) => {
         const o = food(i % 3 === 2 ? (type === 'oeuf' ? 'framboise' : 'myrtille') : type, true);
-        return { o, a: i / 6 * Math.PI * 2 + n, r: 2.1 + (i % 3) * .35, y: ((i * 37) % 7) / 7 * 2.4 - 1.2, s: .12 + (i % 3) * .05 };
+        return { o, a: i / 6 * Math.PI * 2 + n, r: 2.5 + (i % 3) * .4, y: ((i * 37) % 7) / 7 * 2.4 - 1.2, s: .2 + (i % 3) * .07 };
       });
       sc.add(hero, sh, ...sats.map(s => s.o));
       let tiltX = 0, tiltY = 0;
@@ -512,7 +514,7 @@ function start() {
         el, scene: sc, camera: cam,
         update(dt, T, r) {
           const fit = Math.min(1, cam.aspect * 1.15);
-          const size = 1.75 * fit;
+          const size = 1.9 * fit;
           const intro = RM ? 1 : easeBack(clamp(this.age / 1.1));
           const inside = pointer.x > r.left && pointer.x < r.right && pointer.y > r.top && pointer.y < r.bottom;
           tiltY = lerp(tiltY, inside ? ((pointer.x - r.left) / r.width - .5) * 1.2 : 0, .06);
@@ -537,10 +539,10 @@ function start() {
     const el = $('#fruits');
     const sc = scene3(front, true);
     const cam = new THREE.PerspectiveCamera(30, 1, .1, 200);
-    const N = MOBILE ? 190 : 460, nBlue = Math.round(N * .56);
+    const N = MOBILE ? 240 : 620, nBlue = Math.round(N * .56);
     const DIST = 30, tan = Math.tan(THREE.MathUtils.degToRad(15)), Hw = 2 * DIST * tan;
     const aspect0 = el.clientWidth / Math.max(1, el.clientHeight);
-    const r = Math.sqrt(9.6 * Hw / 2 * aspect0 * (Hw * (MOBILE ? .27 : .3)) / (4.19 * N)), D = 4 * r;
+    const r = Math.sqrt(9.6 * Hw / 2 * aspect0 * (Hw * (MOBILE ? .19 : .2)) / (4.19 * N)), D = 4 * r;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 60), new THREE.ShadowMaterial({ opacity: .2 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
 
@@ -650,7 +652,7 @@ function start() {
       update(dt) {
         const hw = Hw / 2 * cam.aspect;
         if (Math.abs(hw - halfW) > 1e-3) { halfW = hw; grid(); }
-        cam.position.set(0, Hw * .5 + 4, DIST); cam.lookAt(0, Hw * .5 - 3.2, 0);
+        cam.position.set(0, Hw * .5 + 3, DIST); cam.lookAt(0, Hw * .5 - 1.1, 0);
         const key = sc.userData.key;
         key.position.set(-halfW * .4, 26, 16); key.target.position.set(0, 0, 0);
         Object.assign(key.shadow.camera, { left: -halfW - 2, right: halfW + 2, top: 20, bottom: -20 });
@@ -671,7 +673,7 @@ function start() {
             }
             ptr.splash = 0;
           }
-          const sub = 3, h = Math.min(dt, 1 / 30) / sub;
+          const h = 1 / 180, sub = FIXED_DT ? 36 : Math.max(1, Math.round(Math.min(dt, 1 / 30) * 180)); // 180 Hz substeps
           prevP.set(P);
           for (let s = 0; s < sub; s++) {
             const st = pr && { x: lerp(pr.px, pr.x, (s + 1) / sub), y: lerp(pr.py, pr.y, (s + 1) / sub), px: lerp(pr.px, pr.x, s / sub), py: lerp(pr.py, pr.y, s / sub) };
@@ -697,8 +699,12 @@ function start() {
     });
   }
 
-  for (const f of [hero, storyScene, objectives, pile]) {
+  // Hero first; the other scenes build when the main thread is idle (model generation is ~250 ms).
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
+  const queue = [hero, storyScene, objectives, pile];
+  (function next() {
+    const f = queue.shift(); if (!f) return;
     try { f(); } catch (e) { console.warn('[mb] scene failed:', f.name, e); }
-  }
-  kick();
+    kick(); idle(next, { timeout: 800 });
+  })();
 }
