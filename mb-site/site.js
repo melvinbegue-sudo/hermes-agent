@@ -143,6 +143,7 @@ function start() {
       let o;
       try { o = (low ? F.makeFoodLow : F.makeFood)(type, THREE, {}); } catch (e) { console.warn('[mb] food', type, e); }
       if (!o) o = (low ? STUB.makeFoodLow : STUB.makeFood)(type, THREE);
+      if (!o.isObject3D) o = new THREE.Mesh(o.geometry, o.material); // makeFoodLow returns {geometry, material}
       protoCache[k] = normalise(o);
     }
     return protoCache[k];
@@ -229,6 +230,7 @@ function start() {
   let frames = 0, lastNudge = performance.now();
   if (RM) for (const ev of ['scroll', 'resize']) addEventListener(ev, () => { lastNudge = performance.now(); }, { passive: true });
   window.__mbFrames = () => frames;
+  window.__mbDebug = { front, views };
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   function pointerOnPlane(cam, rect, plane) {
@@ -270,7 +272,7 @@ function start() {
       { t: 'myrtille', fx: -.82, fy: .3, z: 2.6, d: .1, rx: 1.2, ry: 0, rz: 0 },
     ];
     const items = (MOBILE ? M : D).map((d, i) => {
-      const o = food(d.t);
+      const o = food(d.t, d.d < .15); // small ones: low-poly is indistinguishable
       (d.back ? bs : fs).add(o);
       return { ...d, o, i, off: new THREE.Vector3(), spin: 0, dir: i % 2 ? 1 : -1 };
     });
@@ -417,7 +419,7 @@ function start() {
     ];
     for (let i = 0; i < 12; i++) {
       const a = R(-.4, 1.9), d = R(.35, 1.0);
-      parts.push({ o: food(i % 2 ? 'framboise' : 'myrtille'), x: .15 + Math.cos(a) * d * .9 - .2, z: .2 + Math.sin(a) * d * .55 - .1, s: R(.2, .25), e: new THREE.Euler(R(0, 6), R(0, 6), R(0, 6)), late: .08 + i * .008 });
+      parts.push({ o: food(i % 2 ? 'framboise' : 'myrtille', true), x: .15 + Math.cos(a) * d * .9 - .2, z: .2 + Math.sin(a) * d * .55 - .1, s: R(.2, .25), e: new THREE.Euler(R(0, 6), R(0, 6), R(0, 6)), late: .08 + i * .008 });
     }
     parts.forEach((p, i) => {
       if (!p.half) sc.add(p.o);
